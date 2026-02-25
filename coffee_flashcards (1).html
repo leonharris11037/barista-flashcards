@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f5ede0;
+    --espresso: #1a0f0a;
+    --roast: #3d1f10;
+    --caramel: #c47d3a;
+    --foam: #ede0cc;
+    --steam: #d4b896;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--espresso);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(196,125,58,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(61,31,16,0.8) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: -0.01em;
+    color: var(--caramel);
+    line-height: 1.1;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--steam);
+    opacity: 0.8;
+  }
+
+  /* Category filter */
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+    max-width: 700px;
+  }
+
+  .cat-btn {
+    background: transparent;
+    border: 1px solid rgba(196,125,58,0.3);
+    color: var(--steam);
+    padding: 0.4rem 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+
+  .cat-btn:hover, .cat-btn.active {
+    background: var(--caramel);
+    border-color: var(--caramel);
+    color: var(--espresso);
+  }
+
+  /* Card area */
+  .card-area {
+    width: 100%;
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .card-counter {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--steam);
+    opacity: 0.6;
+  }
+
+  /* The flashcard */
+  .card-wrap {
+    width: 100%;
+    perspective: 1200px;
+  }
+
+  .card {
+    width: 100%;
+    min-height: 320px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 4px;
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 320px;
+  }
+
+  .card-front {
+    background: var(--roast);
+    border: 1px solid rgba(196,125,58,0.2);
+    align-items: center;
+    text-align: center;
+  }
+
+  .card-front::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(196,125,58,0.1);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .card-back {
+    background: var(--foam);
+    border: 1px solid rgba(196,125,58,0.3);
+    transform: rotateY(180deg);
+    color: var(--espresso);
+  }
+
+  .card-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--caramel);
+    margin-bottom: 1.2rem;
+    opacity: 0.9;
+  }
+
+  .card-back .card-tag {
+    color: var(--caramel);
+  }
+
+  .card-question {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    line-height: 1.3;
+    color: var(--cream);
+  }
+
+  .card-hint {
+    margin-top: 1.2rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--steam);
+    opacity: 0.5;
+  }
+
+  .card-answer-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--caramel);
+    margin-bottom: 1rem;
+  }
+
+  .card-answer {
+    font-size: 0.9rem;
+    line-height: 1.75;
+    color: var(--roast);
+  }
+
+  .card-answer strong {
+    color: var(--espresso);
+    font-weight: 600;
+  }
+
+  .card-answer ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .card-answer ul li::before {
+    content: '— ';
+    color: var(--caramel);
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .btn {
+    background: transparent;
+    border: 1px solid rgba(196,125,58,0.4);
+    color: var(--cream);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn:hover {
+    background: var(--caramel);
+    border-color: var(--caramel);
+    color: var(--espresso);
+  }
+
+  .btn-flip {
+    background: var(--caramel);
+    border-color: var(--caramel);
+    color: var(--espresso);
+    width: auto;
+    border-radius: 2px;
+    padding: 0 1.5rem;
+    height: 44px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .btn-flip:hover {
+    background: var(--cream);
+    border-color: var(--cream);
+  }
+
+  .progress-bar {
+    width: 100%;
+    max-width: 580px;
+    height: 2px;
+    background: rgba(196,125,58,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--caramel);
+    transition: width 0.3s ease;
+    border-radius: 2px;
+  }
+
+  .shuffle-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steam);
+    opacity: 0.5;
+    text-align: center;
+    margin-top: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Coffee<br><em>Flashcards</em></h1>
+  <p>Tap a card to reveal the answer</p>
+</header>
+
+<div class="categories" id="categories"></div>
+
+<div class="card-area">
+  <div class="card-counter" id="counter"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div class="card-wrap">
+    <div class="card" id="card" onclick="flipCard()">
+      <div class="card-front">
+        <div class="card-tag" id="front-tag"></div>
+        <div class="card-question" id="front-q"></div>
+        <div class="card-hint">tap to reveal →</div>
+      </div>
+      <div class="card-back">
+        <div class="card-answer-label">Answer</div>
+        <div class="card-answer" id="back-a"></div>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="prevCard()">←</button>
+    <button class="btn-flip btn" onclick="flipCard()">Flip</button>
+    <button class="btn" onclick="nextCard()">→</button>
+  </div>
+  <div class="shuffle-label" id="shuffle-label"></div>
+</div>
+
+<script>
+const allCards = [
+  // BEANS
+  { cat: "Beans", q: "Arabica: altitude range, flavour profile, and typical use?", a: "<strong>Arabica</strong> (Coffea arabica) — the most prized species, ~60-70% of global production.<ul><li>Altitude: <strong>600-2,200m</strong></li><li>Flavour: <strong>fruity, floral, sweet, bright acidity</strong> — complex and nuanced</li><li>Lower caffeine than Robusta</li><li>Used for: specialty coffee, filter, single-origin</li></ul>" },
+  { cat: "Beans", q: "Robusta: altitude range, flavour profile, caffeine level, and typical use?", a: "<strong>Robusta</strong> (Coffea canephora) — hardier and higher-yielding.<ul><li>Altitude: <strong>0-800m</strong></li><li>Flavour: <strong>strong, bitter, earthy, woody</strong> — less complexity than Arabica</li><li>Nearly <strong>double the caffeine</strong> of Arabica</li><li>Used for: espresso blends (crema), instant coffee</li></ul>" },
+  { cat: "Beans", q: "Liberica: where is it grown, how does it taste, and how common is it?", a: "<strong>Liberica</strong> — rare third species.<ul><li>Grown mainly in: <strong>Philippines, Malaysia, West Africa</strong></li><li>Flavour: <strong>smoky, woody, floral</strong> — very distinctive and divisive</li><li>Less than <strong>2% of global production</strong></li><li>Large, irregular-shaped beans</li></ul>" },
+  { cat: "Beans", q: "Name 2-3 flavour descriptors each for Ethiopian and Kenyan coffee.", a: "<strong>Ethiopia</strong> — birthplace of coffee.<ul><li>Descriptors: <strong>blueberry, jasmine, bergamot</strong></li><li>Often floral, tea-like, intensely fruity</li></ul><strong>Kenya</strong><ul><li>Descriptors: <strong>blackcurrant, tomato, bright citrus</strong></li><li>High, juicy acidity — bold and complex</li></ul>" },
+  { cat: "Beans", q: "Name 2-3 flavour descriptors each for Colombian and Brazilian coffee.", a: "<strong>Colombia</strong><ul><li>Descriptors: <strong>caramel, red apple, hazelnut</strong></li><li>Balanced, medium body — great all-rounder</li></ul><strong>Brazil</strong><ul><li>Descriptors: <strong>chocolate, peanut, low acidity</strong></li><li>Full-bodied, nutty — backbone of most espresso blends</li></ul>" },
+  { cat: "Beans", q: "Name 2-3 flavour descriptors for Indonesian (Sumatran) coffee. How does it compare to African coffees?", a: "<strong>Indonesia (Sumatra)</strong><ul><li>Descriptors: <strong>dark earth, cedar, tobacco</strong></li><li>Heavy, syrupy body — low acidity</li><li>Processed via wet-hulling, which adds to its earthy character</li></ul>Very different from African coffees — where Ethiopia/Kenya are bright and fruity, Sumatra is dark, heavy, and savoury." },
+  { cat: "Beans", q: "What is terroir? Name 4 environmental factors that affect a coffee's flavour.", a: "Borrowed from wine, <strong>terroir</strong> describes how a coffee's growing environment shapes its flavour. The 4 key factors:<ul><li><strong>Altitude</strong> — higher = slower growth = more complex sugars</li><li><strong>Soil</strong> — volcanic soil (Ethiopia, Guatemala) adds mineral notes</li><li><strong>Rainfall &amp; climate</strong> — affects cherry ripeness and density</li><li><strong>Shade vs sun</strong> — shade-grown tends to be more nuanced</li></ul>" },
+
+  // PROCESSING
+  { cat: "Processing", q: "Washed process: what is removed, when, and what does it taste like?", a: "<strong>Washed / Wet Process</strong>: Fruit is removed <em>before</em> drying.<ol style='list-style:decimal;padding-left:1.2rem'><li>Cherry is pulped — skin &amp; fruit flesh removed</li><li>Beans ferment in water tanks 12-48hrs to remove mucilage</li><li>Washed clean, then dried on raised beds</li></ol><strong>Flavour:</strong> Clean, bright, transparent — origin character shines. High acidity, lighter body. Think: crisp citrus, floral." },
+  { cat: "Processing", q: "Natural process: what stays on the bean during drying, how long does it take, and what does it taste like?", a: "<strong>Natural / Dry Process</strong>: The whole cherry dries with <em>fruit intact</em>.<ol style='list-style:decimal;padding-left:1.2rem'><li>Ripe cherries spread on raised beds in the sun</li><li>Dry for <strong>3-6 weeks</strong> — fruit ferments around the seed the whole time</li><li>Dried fruit hulled off at the end</li></ol><strong>Flavour:</strong> Fruity, heavy, wine-like. Intense <em>berry, tropical, boozy</em> notes from fermentation. Rich body, less clean." },
+  { cat: "Processing", q: "Honey process: what makes it a middle ground between washed and natural? Name the three sub-types.", a: "<strong>Honey Process</strong>: Some mucilage (fruit pulp) is left on the bean during drying — more than washed, less than natural.<ul><li><strong>Yellow honey</strong> — most mucilage removed, closer to washed, cleaner</li><li><strong>Red honey</strong> — more left on, more fruity and sweet</li><li><strong>Black honey</strong> — almost all left on, closest to natural</li></ul><strong>Flavour:</strong> Sweet, syrupy, stone fruit, caramel, brown sugar. Common in Costa Rica and El Salvador." },
+  { cat: "Processing", q: "In one line each: how does washed, natural, and honey processing affect flavour?", a: "<ul><li><strong>Washed</strong> → Clean, bright, high acidity. The bean, not the fruit, drives the flavour.</li><li><strong>Natural</strong> → Fruity, boozy, heavy body. Fermented fruit adds intense complexity.</li><li><strong>Honey</strong> → Sweet, syrupy, balanced. Middle ground — stone fruit and caramel.</li></ul>Processing can change flavour as dramatically as growing region. A natural and washed Ethiopian can taste like completely different coffees." },
+
+  // ROASTING
+  { cat: "Roasting", q: "Name the 5 stages of a coffee roast in order.", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Drying phase</strong> — moisture driven off (~100-160°C)</li><li><strong>Maillard reaction</strong> — sugars + amino acids brown; flavour compounds develop</li><li><strong>First crack</strong> (~196°C) — beans expand and crack audibly. Light roasts stop here.</li><li><strong>Development time</strong> — roaster decides how long to go after first crack</li><li><strong>Second crack</strong> (~224°C) — oils emerge on surface. Dark roast territory.</li></ol>" },
+  { cat: "Roasting", q: "Light roast: when does it stop, what is the acidity and body like, and what flavours does it preserve?", a: "<strong>Light roast</strong> — stopped shortly after first crack.<ul><li>Colour: pale brown, <strong>no oils</strong> on surface</li><li>High <strong>acidity</strong>, light body</li><li><strong>Origin character preserved</strong> — fruit, floral, complex notes survive</li><li>Best for: filter, pour-over, showcasing single origins</li></ul>A light-roasted Ethiopian might taste of <em>blueberry and jasmine</em>." },
+  { cat: "Roasting", q: "Dark roast: when does it stop, what is the acidity and body like, and what happens to origin flavour?", a: "<strong>Dark roast</strong> — taken to or past second crack.<ul><li>Colour: dark brown to black, <strong>oily surface</strong></li><li>Low acidity, <strong>heavy body</strong></li><li>Origin flavours largely <strong>replaced by roast flavours</strong>: bitter chocolate, smoke, caramel</li><li>Higher perceived bitterness</li><li>Best for: espresso blends, milk-heavy drinks, French press</li></ul>" },
+  { cat: "Roasting", q: "Fill in the table: how does acidity, body, and origin flavour change from light to medium to dark roast?", a: "<table style='width:100%;font-size:0.85rem;border-collapse:collapse;line-height:1.8'><tr style='color:var(--caramel)'><td><strong>Roast</strong></td><td><strong>Acidity</strong></td><td><strong>Body</strong></td><td><strong>Origin</strong></td></tr><tr><td>Light</td><td>High</td><td>Light</td><td>Clear</td></tr><tr><td>Medium</td><td>Balanced</td><td>Medium</td><td>Some</td></tr><tr><td>Dark</td><td>Low</td><td>Heavy</td><td>Masked</td></tr></table><br>As roast increases, the bean's own character fades and roast-derived bitterness and smokiness take over." },
+
+  // ESPRESSO & DRINKS
+  { cat: "Drinks", q: "Name the 5 core espresso variables and what happens if you over- or under-extract.", a: "<ul><li><strong>Dose</strong> — grams of ground coffee in (typically 18-20g)</li><li><strong>Yield</strong> — grams of liquid espresso out (typically 36-40g)</li><li><strong>Brew ratio</strong> — dose:yield (e.g. 1:2)</li><li><strong>Extraction time</strong> — typically 25-32 seconds</li><li><strong>Grind size</strong> — finer = slower flow = more extraction</li></ul><strong>Over-extracted</strong> = bitter, dry. <strong>Under-extracted</strong> = sour, weak." },
+  { cat: "Drinks", q: "Ristretto vs espresso vs lungo: how does the yield differ and how does that change the taste?", a: "<ul><li><strong>Ristretto</strong> — same dose, <strong>shorter yield (~20g out)</strong>. More concentrated, sweeter, less bitter.</li><li><strong>Espresso</strong> — standard: ~18-20g in / ~36-40g out / ~28s. Balanced.</li><li><strong>Lungo</strong> — same dose, <strong>more water pulled through</strong>. Larger, thinner, can turn bitter.</li></ul>Less yield = more concentrated and sweeter. More yield = thinner and more bitter." },
+  { cat: "Drinks", q: "Flat white, latte, cappuccino: give the recipe (shot + milk volume) and texture for each.", a: "<ul><li><strong>Flat white</strong> — double shot + <strong>120-150ml</strong> milk. Thin microfoam. Strong, velvety, coffee-forward.</li><li><strong>Latte</strong> — double shot + <strong>200-250ml</strong> milk. Classic microfoam. Creamy, milky, lighter coffee flavour.</li><li><strong>Cappuccino</strong> — double shot + <strong>~150ml total</strong>, equal parts milk and stiff dry foam. Drier, fluffier, traditional.</li></ul>" },
+  { cat: "Drinks", q: "Americano vs cortado: how is each made and what is the resulting drink like?", a: "<ul><li><strong>Americano</strong> — espresso + hot water added after (~1:3-1:5 ratio). Dilutes the shot without changing extraction. Similar strength to filter but different character.</li><li><strong>Cortado</strong> — equal parts espresso and warm milk (~60ml each). No real foam. Cuts (cortar) the espresso's intensity without drowning it. Small, Spanish in origin.</li></ul>" },
+  { cat: "Drinks", q: "Espresso macchiato vs latte macchiato: what goes in first, and what is each drink like?", a: "<strong>Macchiato</strong> = stained in Italian.<ul><li><strong>Espresso macchiato</strong> — espresso in first, then a small dollop of foam on top. Tiny, strong, just slightly softened.</li><li><strong>Latte macchiato</strong> — steamed milk in first, espresso poured over top to stain it. Layered, milky, much milder.</li></ul>The key difference: which liquid goes in first determines the name." },
+
+  // MILK
+  { cat: "Milk", q: "When you steam dairy milk, what do the proteins, fat, and sugars each do?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Proteins</strong> (beta-lactoglobulin) are denatured by heat and wrap around the air bubbles you introduce</li><li><strong>Fat</strong> coats the bubbles, making them stable and glossy</li><li><strong>Lactose (sugar)</strong> becomes sweeter-tasting when warmed</li></ol>Result: <strong>microfoam</strong> — silky, fine-bubbled, glossy. Ideal temp: <strong>60-65°C</strong>. Above 70°C = scalded and flat." },
+  { cat: "Milk", q: "Microfoam vs stiff foam: how is each made and which drinks use which?", a: "<ul><li><strong>Microfoam</strong> — introduce a small amount of air, just below the milk surface. Fine, velvety, pourable. Bubbles invisible to the eye. Used for: <strong>lattes, flat whites, latte art</strong>.</li><li><strong>Stiff foam</strong> — introduce more air, earlier in the steam. Drier, airier, holds its shape. Used for: <strong>traditional cappuccinos</strong>.</li></ul>The difference is how much air you incorporate and when." },
+  { cat: "Milk", q: "Oat milk: does it froth well, what is its flavour, ideal steam temp, and what version should you buy?", a: "<strong>Oat milk</strong> — the most barista-friendly dairy alternative.<ul><li>Froths well — creates decent microfoam</li><li>Flavour: naturally <strong>sweet and neutral</strong> — complements coffee well</li><li>Always buy <strong>barista edition</strong> — extra fat/protein for steaming stability</li><li>Ideal temp: <strong>55-62°C</strong> (lower than dairy)</li></ul>" },
+  { cat: "Milk", q: "Soy milk: does it froth well, what causes it to split, and what coffees work best with it?", a: "<strong>Soy milk</strong> — reasonable, but needs care.<ul><li>Froths reasonably well when <strong>fresh and cold</strong></li><li>Can <strong>split or curdle</strong> if: coffee is too acidic, milk is too cold going in, or poured too fast</li><li>Has a <strong>beany undertone</strong> some customers notice</li><li>Pair with a neutral or dark roast to avoid acidity clashes</li><li>Ideal temp: <strong>55-60°C</strong></li></ul>" },
+  { cat: "Milk", q: "Almond milk: why is it hard to foam, what does it taste like, and when is it best used?", a: "<strong>Almond milk</strong> — the trickiest alternative.<ul><li><strong>Low protein content</strong> = bubbles are unstable and collapse quickly</li><li>Foam is thin and dissipates fast</li><li>Tastes: nutty, slightly sweet, can feel watery in milk-heavy drinks</li><li>Best used in: <strong>iced drinks</strong>, or alongside bold espresso where texture matters less</li><li>If steaming: go slow, keep temp low (<strong>~55°C</strong>)</li></ul>" },
+  { cat: "Milk", q: "Coconut milk: why is its foam unstable, what is its flavour risk, and what drinks suit it best?", a: "<strong>Coconut milk</strong> — rich but challenging.<ul><li>Despite being fatty, it is <strong>low in protein</strong> — so foam does not hold</li><li>Risk: strong coconut flavour can <strong>overpower the coffee</strong></li><li>Works best in: bold, dark espresso drinks, or iced drinks where the coconut can play a role</li><li>Temp: <strong>~55°C</strong> max</li></ul>" },
+
+  // ARABICA & ROBUSTA DEEP DIVE
+  { cat: "Arabica vs Robusta", q: "Why does Arabica need to be grown at high altitude? What does altitude actually do to the bean?", a: "At high altitude, <strong>temperatures are cooler and nights are cold</strong>. This slows the growth of the coffee cherry dramatically.<ul><li>Slower ripening = the cherry has more time to develop <strong>complex sugars and acids</strong></li><li>The resulting bean is denser and more flavourful</li><li>Low-altitude Arabica tends to be flat and dull — altitude is a quality indicator</li></ul>This is why you see labels like <em>SHB (Strictly Hard Bean)</em> — grown above 1,200m." },
+  { cat: "Arabica vs Robusta", q: "Arabica has two chromosomes sets vs Robusta's one. What practical difference does this make?", a: "Arabica is <strong>tetraploid</strong> (4 sets of chromosomes); Robusta is <strong>diploid</strong> (2 sets).<ul><li>Arabica can self-pollinate — more <strong>genetic stability</strong>, consistent flavour within a variety</li><li>Robusta cross-pollinates — more <strong>genetic diversity</strong>, but less predictable flavour</li><li>Arabica's complexity partly comes from this genetic richness</li><li>Robusta's hardiness also comes from its genetics — it resists disease and pests better</li></ul>" },
+  { cat: "Arabica vs Robusta", q: "Why does Robusta produce more crema than Arabica in espresso?", a: "Robusta has significantly <strong>higher levels of CO2 and certain emulsifying compounds</strong>.<ul><li>Crema forms when CO2 released during extraction is trapped as tiny bubbles in the emulsified oils</li><li>Robusta's higher CO2 = more crema, and it lasts longer in the cup</li><li>This is why many traditional Italian espresso blends include <strong>10-30% Robusta</strong> even if Arabica dominates</li><li>Arabica crema is thinner and dissipates faster — but the flavour underneath is better</li></ul>" },
+  { cat: "Arabica vs Robusta", q: "Name 3 ways Arabica is more delicate to grow than Robusta.", a: "<ul><li><strong>Temperature sensitivity</strong> — Arabica thrives in a narrow range (~15-24°C). Frost or heat stress can ruin a crop.</li><li><strong>Disease vulnerability</strong> — highly susceptible to coffee leaf rust (a fungal disease that devastated crops in the 1800s)</li><li><strong>Altitude requirement</strong> — needs highlands to thrive. This limits where it can grow and drives up labour costs significantly.</li></ul>Robusta tolerates heat, humidity, and disease far better — hence its name." },
+  { cat: "Arabica vs Robusta", q: "What are the main Arabica varieties and how do they differ?", a: "Arabica has many sub-varieties (cultivars):<ul><li><strong>Typica</strong> — the original. Delicate, sweet, low yield. Rare now.</li><li><strong>Bourbon</strong> — slightly higher yield than Typica. Caramel sweetness, round body.</li><li><strong>Gesha/Geisha</strong> — from Ethiopia, made famous in Panama. Intensely floral, jasmine, bergamot. Very expensive.</li><li><strong>SL28 / SL34</strong> — Kenyan varieties. Juicy blackcurrant acidity, very bold.</li><li><strong>Catuai / Caturra</strong> — compact, high-yield. Common in Central America.</li></ul>" },
+  { cat: "Arabica vs Robusta", q: "If a customer says they want strong coffee, why might giving them Robusta actually be misleading?", a: "The word <strong>strong</strong> is ambiguous — it usually means one of two things:<ul><li><strong>High caffeine</strong> — Robusta wins here (~2.7% caffeine vs Arabica's ~1.5%)</li><li><strong>Intense, bold flavour</strong> — a well-extracted dark-roast Arabica espresso can taste far more intense than Robusta without the harsh bitterness</li></ul>Robusta is stronger in caffeine but often tastes <em>rough and rubbery</em> on its own. A good barista asks: <em>strong how?</em> — and often a well-made double shot of quality Arabica is the real answer." },
+  { cat: "Arabica vs Robusta", q: "Why is Robusta used in instant coffee? What properties make it suited to the process?", a: "<ul><li>Instant coffee is made by brewing coffee then <strong>freeze-drying or spray-drying</strong> it into powder</li><li>Robusta has <strong>more soluble solids</strong> — it dissolves more readily and gives a higher yield per kg</li><li>Its <strong>higher caffeine</strong> survives the process better</li><li>Cost: Robusta is significantly cheaper to grow and harvest</li><li>The flavour loss in processing matters less since Robusta has less delicate flavour to begin with</li></ul>" },
+
+  // MAKING DRINKS
+  { cat: "Making Drinks", q: "Walk through the full step-by-step process of pulling an espresso shot.", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Flush</strong> the group head — run a brief burst of water to clear old grounds and stabilise temperature</li><li><strong>Dose</strong> — grind coffee directly into the portafilter (typically 18-20g)</li><li><strong>Distribute</strong> — level the grounds evenly (WDT tool or tap + level)</li><li><strong>Tamp</strong> — press firmly and evenly at ~15kg pressure. Level tamp = even extraction.</li><li><strong>Lock in</strong> the portafilter and start the shot immediately</li><li><strong>Time</strong> the shot — target 25-32 seconds for a 1:2 ratio</li><li><strong>Evaluate</strong> — check colour, flow, and yield. Adjust grind if needed.</li></ol>" },
+  { cat: "Making Drinks", q: "What is the correct order of steps to make a latte?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Rinse</strong> your cup with hot water if needed (keeps the drink warm longer)</li><li><strong>Pull the espresso</strong> shot directly into the cup</li><li><strong>Steam the milk</strong> — purge the wand first, submerge tip, introduce air briefly, then bring to temp (60-65°C)</li><li><strong>Purge and wipe</strong> the steam wand immediately after</li><li><strong>Swirl</strong> the milk jug to integrate and make it glossy</li><li><strong>Pour</strong> — start high to mix, lower and tilt to pour latte art</li></ol>Espresso always goes in before milk." },
+  { cat: "Making Drinks", q: "What does tamping do, and what happens if you tamp unevenly?", a: "<strong>Tamping</strong> compresses the ground coffee into a level, dense puck so that water flows through it evenly.<ul><li>Even tamp = water finds <strong>uniform resistance</strong> across the whole puck = even extraction</li><li>Uneven (tilted) tamp = water finds the path of least resistance = <strong>channelling</strong></li><li>Channelling means some coffee is over-extracted (bitter) and some under-extracted (sour) — both in the same shot</li><li>Correct pressure: ~15kg, straight down, no twisting</li></ul>" },
+  { cat: "Making Drinks", q: "What is channelling, how do you spot it, and how do you prevent it?", a: "<strong>Channelling</strong> is when water forces a path through a weak point in the coffee puck rather than flowing evenly through all the grounds.<ul><li><strong>Spot it:</strong> uneven flow from the spout, shot that streams on one side, blonde/pale crema, sour or bitter taste</li><li><strong>Causes:</strong> uneven tamp, uneven distribution, old/stale coffee, wrong grind size</li><li><strong>Prevent it:</strong> distribute grounds carefully (WDT), tamp level, keep equipment clean, dial in grind regularly</li></ul>" },
+  { cat: "Making Drinks", q: "What is dialling in, and why do you need to do it when you change to a new bag of coffee?", a: "<strong>Dialling in</strong> is the process of adjusting your grind size (and sometimes dose/yield) to get the best extraction from a specific coffee.<ul><li>Every batch of coffee is different — density, roast date, humidity all affect how it extracts</li><li>Start by pulling a shot and <strong>tasting it</strong>: too sour = grind finer. Too bitter = grind coarser.</li><li>A new bag = different bean or roast batch = different dial-in needed</li><li>Coffee also goes <strong>stale</strong> — CO2 off-gasses over time, changing extraction behaviour</li></ul>Dialling in is a daily task at any quality café." },
+  { cat: "Making Drinks", q: "How do you steam milk for a flat white vs a cappuccino — what is the key difference in technique?", a: "<strong>Flat white</strong> — you want <em>microfoam</em>:<ul><li>Introduce air for only 1-2 seconds, just at the surface</li><li>Then submerge tip to heat without adding more air</li><li>Result: velvety, pourable, glossy — you can barely see the foam as separate</li></ul><strong>Cappuccino</strong> — you want <em>stiff foam</em>:<ul><li>Introduce air for longer at the start</li><li>The milk doubles in volume</li><li>Result: dry, airy, spoonable foam that sits on top</li></ul>The difference is entirely in how much air you introduce, and when." },
+  { cat: "Making Drinks", q: "What is the ideal pour sequence for latte art, and why does the height of the jug matter?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li>Start pouring <strong>high</strong> (10-15cm above the cup) — the stream sinks below the crema and mixes milk into the espresso</li><li>Once the cup is ~half full, <strong>lower the jug</strong> close to the surface</li><li>Lowering allows the lighter foam to float on top rather than sink — this is what creates the white pattern</li><li>Wiggle or rock the jug to create designs, then lift to draw through at the end</li></ol>Height controls whether milk mixes in or floats — this is the foundation of all latte art." },
+
+  // EQUIPMENT
+  { cat: "Equipment", q: "Name the key parts of an espresso machine and what each one does.", a: "<ul><li><strong>Boiler / heat exchanger</strong> — heats water to brew temp (~93-96°C) and steam temp (~125°C)</li><li><strong>Group head</strong> — where the portafilter locks in; delivers pressurised hot water to the puck</li><li><strong>Portafilter</strong> — the handle with a basket that holds the coffee puck</li><li><strong>Basket</strong> — sits inside the portafilter; holds the ground coffee</li><li><strong>Steam wand</strong> — delivers pressurised steam for frothing milk</li><li><strong>Pressure gauge</strong> — shows pump pressure (ideal: ~9 bar during extraction)</li><li><strong>Drip tray</strong> — catches overflow and rinse water</li></ul>" },
+  { cat: "Equipment", q: "Name the key parts of a coffee grinder and what each one does.", a: "<ul><li><strong>Hopper</strong> — sits on top, holds whole beans</li><li><strong>Burrs</strong> — two abrasive discs (or conical burrs) that crush and grind the beans between them</li><li><strong>Burr gap</strong> — the distance between the burrs; controls grind size. Smaller gap = finer grind.</li><li><strong>Adjustment collar</strong> — rotates to change the burr gap</li><li><strong>Grounds chute</strong> — channel the grounds fall through into the portafilter or bin</li><li><strong>Motor</strong> — drives the burrs. RPM affects grind heat and consistency.</li></ul>Flat burrs vs conical burrs produce different grind profiles and flavour characteristics." },
+  { cat: "Equipment", q: "Flat burrs vs conical burrs in a grinder: what is the difference in grind profile and flavour?", a: "<ul><li><strong>Flat burrs</strong> — two parallel horizontal discs. Produce a more <strong>uniform, bimodal grind</strong> (two distinct particle sizes). Tends to produce clarity and brightness. Common in high-end espresso grinders.</li><li><strong>Conical burrs</strong> — one cone-shaped burr inside a ring. Produce a <strong>wider range of particle sizes</strong>. Tends to produce more body and sweetness. Often quieter and runs cooler.</li></ul>Neither is objectively better — they suit different coffees and extraction styles." },
+  { cat: "Equipment", q: "What is brew pressure in espresso, what is the standard, and what happens if it is too high or too low?", a: "Espresso is extracted at <strong>~9 bar</strong> of pressure (industry standard).<ul><li><strong>Too high (10+ bar)</strong> — forces water through too fast, can cause channelling, harsh bitter over-extraction</li><li><strong>Too low (under 7 bar)</strong> — not enough force to properly emulsify oils and CO2, weak watery shot with poor crema</li></ul>Some modern machines allow pressure profiling — varying pressure during extraction to highlight different flavour characteristics." },
+  { cat: "Equipment", q: "What is brew temperature for espresso, and how does temperature affect extraction?", a: "Standard brew temp: <strong>90-96°C</strong> (93°C is a common target).<ul><li><strong>Higher temp</strong> = faster, more aggressive extraction = can increase bitterness</li><li><strong>Lower temp</strong> = slower, gentler extraction = can increase sourness and under-extraction</li><li>Light roasts often benefit from <strong>higher temps</strong> (94-96°C) because they are denser</li><li>Dark roasts extract faster — a <strong>slightly lower temp</strong> (90-92°C) can prevent harshness</li></ul>Temperature is one of the subtler variables but it matters at a high level." },
+  { cat: "Equipment", q: "Why should you purge the steam wand before and after steaming milk?", a: "<ul><li><strong>Before steaming:</strong> condensed water collects inside the wand between uses. If you submerge the wand without purging, that water goes into the milk — diluting it and destabilising the foam.</li><li><strong>After steaming:</strong> milk residue on and inside the wand burns quickly and is very hard to clean. Immediate purge + wipe prevents milk solids building up.</li></ul>Purging = opening the steam valve briefly to blast out water or residue. It is a hygiene and quality step, not optional." },
+  { cat: "Equipment", q: "What is a portafilter basket, and what is the difference between a single, double, and bottomless?", a: "<ul><li><strong>Single basket</strong> — smaller, for ~7-10g of coffee. Produces one shot. Rarely used in specialty.</li><li><strong>Double basket</strong> — standard. Holds ~18-22g. Used for almost all espresso in modern cafés.</li><li><strong>Bottomless (naked) portafilter</strong> — no spout on the bottom; you see the espresso flow directly from the puck. Used for <strong>diagnosing channelling</strong> — uneven flow is immediately visible. Also produces slightly better flavour as the shot is not squeezed through spouts.</li></ul>" },
+
+  // WORKFLOW & INDUSTRY
+  { cat: "Barista Workflow", q: "What does a typical barista opening routine look like before the café opens?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Turn on the machine</strong> — allow 20-30 mins to reach full temperature</li><li><strong>Back-flush</strong> the group heads with water (and periodically with cleaner)</li><li><strong>Grind and dial in</strong> — pull test shots, taste, adjust grind until extraction is correct</li><li><strong>Check milk stock</strong> — cold milk ready, dairy and alternatives stocked</li><li><strong>Clean and wipe</strong> all surfaces, group heads, steam wands</li><li><strong>Stock cups</strong> — pre-warm if needed</li></ol>The machine always goes on first. Everything else follows." },
+  { cat: "Barista Workflow", q: "What is back-flushing and why is it done?", a: "<strong>Back-flushing</strong> is a cleaning process for the espresso machine group head.<ul><li>A <strong>blind basket</strong> (no holes) is inserted into the portafilter</li><li>The pump is run in short bursts — water pressure builds and then releases back through the group head</li><li>This dislodges <strong>coffee oils and residue</strong> from inside the group head and solenoid valve</li><li>Done with water daily, with <strong>espresso machine cleaner (e.g. Cafiza)</strong> weekly</li></ul>Skipping back-flushing leads to rancid oil build-up and a bitter, dirty taste in every shot." },
+  { cat: "Barista Workflow", q: "What is grind retention and why does it matter at the start of a shift?", a: "<strong>Grind retention</strong> is the coffee that sits inside the grinder between uses — in the burr chamber and chute.<ul><li>Retained grounds go stale quickly and taste flat or off</li><li>At the start of a shift (or after the grinder has sat idle), you should <strong>purge</strong> a small amount of coffee through before your first dose</li><li>After changing grind settings, always purge — the first few grams will be at the old setting</li></ul>High-end grinders are designed for zero-retention — but most café grinders retain some coffee." },
+  { cat: "Barista Workflow", q: "A shot is running too fast and tastes sour. What do you adjust and why?", a: "A fast shot = water passing through too quickly = <strong>under-extraction</strong> = sour, weak, thin.<ul><li><strong>Adjust:</strong> make the grind <strong>finer</strong></li><li>Finer grind = smaller particles = more surface area + more resistance = slower flow = more extraction</li><li>After adjusting, pull a new shot and re-time — target 25-32 seconds for a 1:2 ratio</li><li>Taste again: if still sour, go finer. If now bitter, you went too far — step back slightly.</li></ul>Always adjust in small increments — one click at a time on most grinders." },
+  { cat: "Barista Workflow", q: "A shot is running too slow and tastes bitter. What do you adjust and why?", a: "A slow shot = too much resistance = <strong>over-extraction</strong> = bitter, dry, harsh.<ul><li><strong>Adjust:</strong> make the grind <strong>coarser</strong></li><li>Coarser grind = larger particles = less resistance = faster flow = less extraction</li><li>Also check: dose may be too high, or tamp too hard</li><li>Pull a new shot, re-time, re-taste</li></ul>Rule of thumb: <em>sour = finer, bitter = coarser.</em> This is the core diagnostic loop every barista uses all day." },
+  { cat: "Barista Workflow", q: "What is the WDT technique and why do baristas use it?", a: "<strong>WDT (Weiss Distribution Technique)</strong> — using a fine needle tool to stir and distribute grounds in the portafilter before tamping.<ul><li>Grounds from the grinder clump together and land unevenly</li><li>WDT breaks up clumps and distributes grounds <strong>evenly across the basket</strong></li><li>Even distribution = even tamping = even water flow = no channelling</li><li>A WDT tool is inexpensive and dramatically improves shot consistency</li></ul>Named after John Weiss who popularised the technique online around 2005." },
+  { cat: "Barista Workflow", q: "What is the rule about espresso and time? Why should you serve a shot quickly after pulling it?", a: "Espresso deteriorates <strong>rapidly</strong> after extraction.<ul><li>CO2 — which gives crema and aroma — off-gases within <strong>10-20 seconds</strong></li><li>The crema breaks down and the top layer turns bitter</li><li>Volatile aromatics (the fruity, floral notes) evaporate quickly</li><li>For milk drinks: pour milk immediately after the shot — never let the shot sit while you steam</li></ul>Workflow rule: <strong>steam milk while the shot is pulling</strong>, not after. The shot and milk should be ready at the same time." },
+  { cat: "Barista Workflow", q: "What does it mean to season a portafilter basket, and should you rinse it before use?", a: "<ul><li><strong>Seasoning</strong> — running a few shots through a new basket before using it for customers. New baskets can have metal oils from manufacturing that affect taste.</li><li><strong>Rinsing before use</strong> — yes. Always flush the group head and warm the portafilter before locking it in with coffee. A cold portafilter drops the brew temperature and causes inconsistent extraction.</li><li>Warm portafilter = <strong>thermal stability</strong> = consistent shots</li></ul>Keeping the portafilter in the group head between shots keeps it at the right temperature." },
+
+  // INDUSTRY KNOWLEDGE
+  { cat: "Industry Knowledge", q: "What is the difference between specialty coffee and commercial coffee?", a: "<ul><li><strong>Specialty coffee</strong> — scored 80+ points on the SCA (Specialty Coffee Association) scale out of 100. Traceable origin, carefully processed, roasted to highlight flavour. Sold by single origin or micro-lot.</li><li><strong>Commercial coffee</strong> — blended from multiple origins for consistency and cost. Prioritises reliability and volume over nuance. Most supermarket and chain café coffee.</li></ul>Specialty coffee is defined by <strong>traceability, quality at every stage</strong> (farm → processing → roasting → brewing), and flavour complexity." },
+  { cat: "Industry Knowledge", q: "What is the SCA coffee tasting scale? What score counts as specialty grade?", a: "The <strong>SCA (Specialty Coffee Association)</strong> cupping protocol scores coffee out of 100 across attributes including:<ul><li>Fragrance/Aroma, Flavour, Aftertaste, Acidity, Body, Balance, Uniformity, Clean cup, Sweetness, Overall</li></ul>Scores:<ul><li><strong>80+</strong> = Specialty grade</li><li><strong>85+</strong> = Excellent</li><li><strong>90+</strong> = Outstanding (rare and expensive)</li><li>Below 80 = commercial grade</li></ul>" },
+  { cat: "Industry Knowledge", q: "What is direct trade vs fair trade in coffee sourcing?", a: "<ul><li><strong>Fair trade</strong> — a certification scheme guaranteeing farmers a minimum price and social standards. Administered by third-party certifiers. Provides a safety net but can be bureaucratic and the premium is small.</li><li><strong>Direct trade</strong> — the roaster buys directly from the farm, cutting out middlemen. Often pays <strong>significantly above fair trade prices</strong>. Builds long-term relationships and allows quality feedback. Not a formal certification — more a business model.</li></ul>Many specialty roasters use direct trade to ensure quality and support farmers properly." },
+  { cat: "Industry Knowledge", q: "What does the term single origin mean, and how does it differ from a blend?", a: "<ul><li><strong>Single origin</strong> — coffee from one specific country, region, farm, or even lot. You can trace exactly where it came from. Showcases terroir and unique character. Flavour varies season to season.</li><li><strong>Blend</strong> — two or more origins combined by the roaster to create a consistent, balanced profile. The ratios can be adjusted as seasons change to keep the taste the same year-round.</li></ul>Blends = consistency. Single origins = character and traceability. Both have their place." },
+  { cat: "Industry Knowledge", q: "What is coffee degassing, and why should you not use very freshly roasted coffee for espresso?", a: "During roasting, large amounts of <strong>CO2 are locked into the bean</strong>. After roasting, the bean slowly releases this gas — called <strong>degassing</strong>.<ul><li>If you use coffee that is too fresh (0-3 days off roast), excess CO2 causes the shot to be <strong>gassy and unstable</strong> — sour, uneven, with a thin crema that dissipates fast</li><li>Ideal rest time: <strong>7-21 days</strong> after roast for espresso (filter needs less)</li><li>This is why bags have a <strong>roast date</strong> not a best-before date</li></ul>Fresh is not always better in coffee." },
+  { cat: "Industry Knowledge", q: "What does TDS (Total Dissolved Solids) mean in coffee, and why does water quality matter?", a: "<strong>TDS</strong> refers to the amount of dissolved minerals in water, measured in ppm (parts per million).<ul><li>Water that is too soft (low TDS, &lt;50ppm) = under-extracts coffee, tastes flat</li><li>Water that is too hard (high TDS, &gt;200ppm) = can over-extract, scale builds up in machine, affects flavour</li><li>Ideal: <strong>75-150ppm</strong> with the right balance of magnesium and calcium</li></ul>Scale from hard water also damages machine boilers over time — water filtration is essential in a café." },
+  { cat: "Industry Knowledge", q: "What is extraction yield, and what percentage range is considered ideal?", a: "<strong>Extraction yield</strong> is the percentage of the dry coffee mass that actually dissolves into your cup.<ul><li>Ideal range: <strong>18-22%</strong></li><li>Under 18% = under-extracted = sour, hollow, thin</li><li>Over 22% = over-extracted = bitter, dry, harsh</li></ul>You can calculate it using a refractometer (measures TDS of the brewed coffee) + the brew weight. Most specialty cafés use this to verify their recipes are hitting target. It is how the industry moved from guesswork to measurable quality." },
+
+  // CUSTOMER SERVICE
+  { cat: "Customer Service", q: "What are the 4 core pillars of a great café experience, and why does each matter?", a: "<ul><li><strong>Product</strong> — the coffee and food must be genuinely good. Everything else is undermined if the drink is poor.</li><li><strong>Service</strong> — how customers are made to feel. Warm, attentive, knowledgeable. Not just efficient — human.</li><li><strong>Environment</strong> — the physical space: cleanliness, layout, noise level, temperature, music. Affects how long people stay and whether they return.</li><li><strong>Atmosphere</strong> — harder to define than environment. The mood and energy of the room. Created by staff as much as the space itself.</li></ul>A café can fail on any one of these even if the other three are excellent." },
+  { cat: "Customer Service", q: "A customer says their coffee tastes burnt. How do you handle it?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Listen and acknowledge</strong> — do not get defensive. Thank them for telling you.</li><li><strong>Apologise sincerely</strong> — even if you are not sure it is your fault.</li><li><strong>Offer to remake it</strong> — immediately, no hesitation. Always offer a solution, not just an apology.</li><li><strong>Investigate quietly</strong> — was the shot over-extracted? Steam wand dirty? Milk scalded? Fix the root cause so the next customer gets it right.</li></ol>The goal is that the customer leaves feeling heard and valued, not just compensated." },
+  { cat: "Customer Service", q: "What is the difference between service and hospitality in a café context?", a: "<ul><li><strong>Service</strong> — the transactional part. Taking the order correctly, making the drink accurately, delivering it promptly. This is the baseline.</li><li><strong>Hospitality</strong> — making someone feel genuinely welcome. Remembering a regular's order, noticing when someone seems unsure and guiding them, checking in on a customer who waited longer than expected.</li></ul>Service is what you do. Hospitality is how you make people feel. Great baristas do both — but it is the hospitality that creates regulars." },
+  { cat: "Customer Service", q: "How do you handle a queue at the bar when you are the only barista?", a: "<ul><li><strong>Acknowledge everyone</strong> — even a quick nod or 'I will be right with you' prevents frustration from customers who feel invisible</li><li><strong>Take orders in order</strong> — do not jump around. Consistency prevents confusion and complaints.</li><li><strong>Batch where possible</strong> — if two people both want lattes, pull one shot and steam milk together</li><li><strong>Communicate honestly</strong> — if there is a wait, say so upfront. People handle waits better when they know what to expect.</li><li><strong>Stay calm and focused</strong> — your energy is visible. Panicked baristas make customers anxious.</li></ul>" },
+  { cat: "Customer Service", q: "A customer asks for a recommendation. How should you approach it?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Ask a question first</strong> — do they usually drink milk drinks or black? Sweet or more bitter? Do they want something familiar or something new?</li><li><strong>Match to the menu</strong> — use what you know about the current beans and roast to steer them toward something that suits their preferences</li><li><strong>Explain briefly</strong> — one or two sentences. Not a lecture.</li><li><strong>Commit to the recommendation</strong> — confidence matters. 'I think you would really enjoy this' lands better than 'you could maybe try this if you want.'</li></ol>Recommendations are a chance to show expertise and build trust." },
+  { cat: "Customer Service", q: "What makes a café environment feel welcoming? Name at least 5 factors.", a: "<ul><li><strong>Cleanliness</strong> — tables wiped, floors swept, bar tidy. Mess signals you do not care.</li><li><strong>Music</strong> — volume and genre set the tone. Too loud = stressful. Too quiet = awkward. Match it to the time of day.</li><li><strong>Lighting</strong> — warm light feels relaxed. Harsh fluorescent light feels clinical.</li><li><strong>Temperature</strong> — too cold or too hot drives people out. Easy to overlook.</li><li><strong>Smell</strong> — fresh coffee smell is one of the most powerful welcome signals.</li><li><strong>Staff energy</strong> — a team that is visibly enjoying themselves makes customers feel comfortable. A tense, silent bar is off-putting even if the coffee is perfect.</li></ul>" },
+  { cat: "Customer Service", q: "What are some signs that a regular customer values the relationship with the café, and how should baristas respond?", a: "Signs a regular values the relationship:<ul><li>They come at the same time each day</li><li>They chat beyond just ordering</li><li>They ask for 'the usual'</li><li>They bring friends or refer people</li></ul>How baristas should respond:<ul><li><strong>Remember their order</strong> — or at least try to. Nothing says 'you matter here' like not having to repeat yourself.</li><li><strong>Use their name</strong> if you know it</li><li><strong>Notice if something is different</strong> — 'not your usual?' can open a real conversation</li></ul>Regulars are the backbone of any café. They are also your best form of marketing." },
+  { cat: "Customer Service", q: "A customer is unhappy about waiting 10 minutes for a drink that was forgotten. What do you do?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Apologise immediately and genuinely</strong> — do not make excuses or blame the system</li><li><strong>Remake the drink right away</strong> — prioritise it over everything else in the queue</li><li><strong>Offer something extra</strong> — a small discount, a free pastry, or a loyalty stamp. This is not about the cost, it is about showing you value their time.</li><li><strong>Follow up</strong> — if they are still sitting in the café, check in briefly when you get a moment</li></ol>A mistake handled brilliantly can actually leave a customer with a <em>better</em> impression than if nothing had gone wrong." },
+  { cat: "Customer Service", q: "What is the role of product knowledge in customer service?", a: "Knowing your product deeply lets you:<ul><li><strong>Answer questions confidently</strong> — origin, roast, processing, tasting notes</li><li><strong>Make better recommendations</strong> — you can match a customer's taste to the right drink</li><li><strong>Handle complaints intelligently</strong> — if someone says their coffee is bitter, you can diagnose whether it is the roast, the extraction, or the milk</li><li><strong>Build trust</strong> — customers can tell the difference between a barista who knows their craft and one who is just reading the menu back</li></ul>Product knowledge is not just about being impressive — it is a service tool." },
+
+  // BREW METHODS
+  { cat: "Brew Methods", q: "What is a pour-over and how does it work? Name the key variables.", a: "<strong>Pour-over</strong> (e.g. V60, Chemex, Kalita Wave) — hot water is poured manually over grounds in a filter, which drips through by gravity.<ul><li><strong>Grind size</strong> — medium to medium-fine</li><li><strong>Water temp</strong> — 90-96°C</li><li><strong>Brew ratio</strong> — typically 1:15 to 1:17 (e.g. 15g coffee to 225g water)</li><li><strong>Pour technique</strong> — slow, controlled pours in stages, starting with a bloom</li><li><strong>Total brew time</strong> — 2.5 to 4 minutes</li></ul>Result: clean, bright, nuanced. Excellent for showcasing light roast single origins." },
+  { cat: "Brew Methods", q: "What is the bloom in pour-over brewing, and why is it important?", a: "The <strong>bloom</strong> is the initial small pour (roughly 2x the weight of coffee) that saturates the grounds and is allowed to rest for 30-45 seconds before the main pour.<ul><li>Fresh coffee is full of CO2 which, if not released, creates bubbles that repel water and cause <strong>uneven extraction</strong></li><li>The bloom lets CO2 escape — you will see the grounds bubble and expand</li><li>After blooming, water can flow through the grounds evenly</li></ul>If your coffee does not bloom much, it is probably stale." },
+  { cat: "Brew Methods", q: "How does an AeroPress work and what makes it unusual compared to other brew methods?", a: "The <strong>AeroPress</strong> brews coffee by steeping grounds in hot water in a cylindrical chamber, then pressing a plunger through to force the liquid through a paper or metal filter.<ul><li>Brew time: very fast — <strong>1-2 minutes total</strong></li><li>Pressure: gentle (not espresso-level) but more than gravity alone</li><li>Produces: a concentrated, smooth cup — lower acidity than pour-over, more body</li><li>Extremely forgiving and versatile — can be adjusted endlessly</li><li>Can be used inverted (grounds steep fully before pressing)</li></ul>Beloved for travel and experimentation." },
+  { cat: "Brew Methods", q: "AeroPress vs pour-over: how do they differ in flavour, technique, and ideal coffee?", a: "<ul><li><strong>AeroPress</strong> — faster, more forgiving, produces a fuller-bodied, lower-acid cup. Good for medium to dark roasts. Pressure-assisted. Very portable.</li><li><strong>Pour-over</strong> — slower, more manual, produces a cleaner, brighter, more nuanced cup. Better for highlighting light roast complexity. Gravity-only. Requires more technique.</li></ul>AeroPress suits coffees with sweetness and body. Pour-over suits coffees with delicate acidity and floral notes. Both reward good beans and a decent grinder." },
+  { cat: "Brew Methods", q: "What is a French press and how does it differ from filtered brew methods?", a: "<strong>French press</strong> (cafetière) — coarsely ground coffee steeps in hot water for 4 minutes, then a metal mesh plunger is pressed down to separate grounds from liquid.<ul><li><strong>No paper filter</strong> — oils and fine particles pass through the mesh into the cup</li><li>Result: <strong>heavy, full-bodied, rich</strong> — more texture than pour-over or AeroPress</li><li>Grind: coarse (to avoid muddy sediment passing through the mesh)</li><li>Temp: 90-95°C, steep for <strong>4 minutes</strong></li></ul>Best with medium to dark roasts. Light roasts can taste muddy and flat without the clarity a paper filter provides." },
+  { cat: "Brew Methods", q: "What is a cold brew and how is it different from iced coffee?", a: "<ul><li><strong>Cold brew</strong> — ground coffee steeped in <strong>cold or room temperature water for 12-24 hours</strong>. No heat involved at any point. Result: low acid, smooth, sweet, very concentrated. Usually diluted 1:1 before serving.</li><li><strong>Iced coffee</strong> — hot brewed coffee (espresso or filter) poured over ice. Quick to make but can taste diluted or sharp as the ice melts.</li></ul>Cold brew's long, cold extraction draws out sweetness and body without the acidic compounds that heat releases. Better shelf life too — keeps for up to 2 weeks refrigerated." },
+  { cat: "Brew Methods", q: "What grind size does each brew method need, and why does it matter?", a: "<ul><li><strong>Espresso</strong> — very fine. High pressure, short time. Fine grind creates resistance.</li><li><strong>Pour-over (V60)</strong> — medium-fine. Gravity flow, 3-4 mins. Too fine = stalls; too coarse = rushes through.</li><li><strong>AeroPress</strong> — medium. Flexible, but medium works well for 1-2 min brew.</li><li><strong>French press</strong> — coarse. Long steep, metal filter — fine grinds make it muddy and over-extract.</li><li><strong>Cold brew</strong> — very coarse. 12-24hr steep — fine grinds would massively over-extract.</li></ul>Rule: <em>longer brew time = coarser grind. More pressure = finer grind.</em>" },
+  { cat: "Brew Methods", q: "What is a V60 and what technique produces a good cup?", a: "The <strong>Hario V60</strong> is a conical pour-over dripper with a large single hole and spiral ribs on the inside walls.<ul><li>The ribs create airflow so the filter does not seal against the cone — allowing controlled drainage</li><li><strong>Technique:</strong> bloom first (30-45s), then pour in slow circles from the centre outward, keeping the water level consistent</li><li>Grind: medium-fine. Ratio: 1:15 to 1:16. Temp: 92-96°C. Total time: 2.5-3.5 mins.</li></ul>The V60 is unforgiving — grind, pour speed, and water temp all affect the result noticeably. It rewards practice but produces outstanding clarity." },
+
+  // SENSORY & OFF-FLAVOURS
+  { cat: "Sensory & Tasting", q: "What are the 6 main sensory attributes used to evaluate coffee? Define each briefly.", a: "<ul><li><strong>Aroma</strong> — the smell of dry grounds and brewed coffee. First indicator of quality.</li><li><strong>Flavour</strong> — the overall taste impression: fruity, nutty, chocolatey, floral, etc.</li><li><strong>Acidity</strong> — brightness and liveliness. Not sourness — think citrus or wine-like zip.</li><li><strong>Body</strong> — the weight and texture in the mouth. Light and tea-like vs heavy and syrupy.</li><li><strong>Sweetness</strong> — natural sweetness from sugars in the bean. Good coffee needs no added sugar.</li><li><strong>Aftertaste</strong> — what lingers after swallowing. Long, pleasant finish = quality.</li></ul>" },
+  { cat: "Sensory & Tasting", q: "What is the difference between acidity and sourness in coffee?", a: "<ul><li><strong>Acidity</strong> = a positive, lively brightness. Like biting into a fresh apple or a glass of good white wine. Makes coffee feel alive and interesting.</li><li><strong>Sourness</strong> = a negative, sharp, unpleasant sensation. Usually caused by under-extraction, unripe cherries, or poor processing.</li></ul>The difference is balance: acidity works in harmony with sweetness and body. Sourness is acidity without sweetness to support it. When customers say they do not like acidic coffee, they usually mean they have had sour coffee." },
+  { cat: "Sensory & Tasting", q: "What causes a sour taste in brewed coffee? List at least 3 causes.", a: "<ul><li><strong>Under-extraction</strong> — shot too fast, grind too coarse, water too cool. Sour acids extracted early but not balanced by sweeter compounds.</li><li><strong>Unripe coffee cherries</strong> — green, unripe cherries are naturally very sour. Poor sorting at origin lets them through.</li><li><strong>Fermentation defect</strong> — over-fermented during processing. Tastes vinegary or like rotting fruit.</li><li><strong>Too-fresh coffee</strong> — excessive CO2 in very freshly roasted beans disrupts extraction.</li><li><strong>Low brew temperature</strong> — under 88 degrees limits extraction of sweeter compounds.</li></ul>" },
+  { cat: "Sensory & Tasting", q: "What causes a bitter taste in coffee? List at least 3 causes.", a: "<ul><li><strong>Over-extraction</strong> — shot too slow, grind too fine. Bitter compounds are extracted last.</li><li><strong>Dark roast</strong> — extended roasting breaks down sugars and creates bitter carbonised compounds.</li><li><strong>Dirty equipment</strong> — rancid coffee oils in the group head, portafilter, or steam wand add bitterness to every shot.</li><li><strong>Scalded milk</strong> — milk steamed above 70 degrees tastes burnt and bitter.</li><li><strong>Low quality Robusta</strong> — naturally higher in bitter chlorogenic acids.</li></ul>Note: not all bitterness is bad. Dark chocolate bitterness is pleasant. Harsh, dry, lingering bitterness is the problem." },
+  { cat: "Sensory & Tasting", q: "Name 5 common off-flavours in espresso and what causes each one.", a: "<ul><li><strong>Rubbery / earthy</strong> — low-grade Robusta, or dirty equipment</li><li><strong>Ashy / smoky</strong> — over-roasted beans taken past second crack</li><li><strong>Musty / mouldy</strong> — poorly stored beans or high humidity in the bag</li><li><strong>Vinegary</strong> — over-fermented during processing (fermentation defect)</li><li><strong>Flat / cardboard</strong> — stale coffee; CO2 has fully off-gassed</li><li><strong>Metallic</strong> — equipment issue (old pipes, unrinsed machine) or very hard water</li></ul>Naming off-flavours quickly is a key diagnostic skill — it tells you whether to adjust the recipe, clean the machine, or question the beans." },
+  { cat: "Sensory & Tasting", q: "What is astringency and when does it appear in coffee?", a: "<strong>Astringency</strong> is a drying, puckering sensation in the mouth — similar to strong black tea or unripe fruit. Caused by tannins binding to proteins in saliva.<ul><li>In coffee it usually signals <strong>over-extraction</strong> — particularly from Robusta, very dark roasts, or too-high brew temperature</li><li>Can also come from <strong>under-ripe cherries</strong> at origin</li><li>Unlike bitterness (a taste), astringency is a physical sensation — the dryness lingers even after swallowing</li></ul>Fix: grind coarser, lower brew temperature, or re-evaluate bean quality." },
+  { cat: "Sensory & Tasting", q: "How do you train your palate as a barista? Name 4 practical techniques.", a: "<ul><li><strong>Cup regularly</strong> — taste coffees side by side using the SCA protocol. Comparison is the fastest way to notice differences.</li><li><strong>Keep a tasting notes journal</strong> — write down what you taste every time, even if it feels clumsy. Vocabulary improves with repetition.</li><li><strong>Taste deliberately bad shots</strong> — pull a sour one, then a good one, then an over-extracted one. Training yourself to identify faults is as important as tasting good coffee.</li><li><strong>Eat and drink widely</strong> — tasting different fruits, teas, chocolates, and wines builds the flavour memory you draw on when describing coffee.</li></ul>" },
+  { cat: "Sensory & Tasting", q: "What is the difference between body, texture, and mouthfeel in coffee tasting?", a: "Often used interchangeably, but with nuance:<ul><li><strong>Body</strong> — overall weight and fullness. Light (tea-like) to heavy (syrupy). Affected by brew method, roast level, and how much oil is in the cup.</li><li><strong>Texture</strong> — the tactile quality: creamy, velvety, watery, gritty.</li><li><strong>Mouthfeel</strong> — the broadest term. Covers body, texture, astringency, and coating sensation together.</li></ul>A French press will always have more body than a V60 of the same bean — oils pass through metal filters but are stripped by paper." },
+
+  // CAFE MATHS
+  { cat: "Cafe Maths", q: "What is a brew ratio, how do you calculate it, and what is the standard espresso ratio?", a: "<strong>Brew ratio</strong> = the relationship between the weight of dry coffee (dose) and the weight of liquid in the cup (yield).<ul><li>Formula: <strong>Yield divided by Dose = Ratio</strong></li><li>Example: 18g dose, 36g yield = <strong>1:2 ratio</strong></li><li>Standard espresso: <strong>1:2</strong></li><li>Ristretto: roughly 1:1.5 (shorter, more concentrated)</li><li>Lungo: roughly 1:3 (longer, lighter)</li></ul>Always weigh both dose and yield — guessing by volume is imprecise because crema and density vary." },
+  { cat: "Cafe Maths", q: "Your pour-over recipe is 1:16. You want to brew 320g of water. How much coffee do you dose?", a: "<strong>Formula: Water divided by Ratio = Dose</strong><ol style='list-style:decimal;padding-left:1.2rem'><li>320g water divided by 16 = <strong>20g of coffee</strong></li></ol>If you know any two of the three values (dose, water, ratio) you can find the third:<ul><li>Dose = Water divided by Ratio</li><li>Water = Dose multiplied by Ratio</li><li>Ratio = Water divided by Dose</li></ul>" },
+  { cat: "Cafe Maths", q: "Your batch brew recipe is 60g per litre. How much coffee do you need for 1.5 litres?", a: "<strong>Formula: (Dose divided by Water) multiplied by New Water = New Dose</strong><ol style='list-style:decimal;padding-left:1.2rem'><li>60g divided by 1,000ml multiplied by 1,500ml = <strong>90g of coffee</strong></li></ol>This scaling formula works for any recipe. Halve the batch, halve the dose. Double it, double the dose. The ratio always stays fixed." },
+  { cat: "Cafe Maths", q: "Your shot is yielding 42g consistently but your target is 36g. What has likely changed and what do you do?", a: "<ul><li>You are yielding <strong>6g over target</strong> — water is flowing through too freely</li><li>Possible causes: grind has drifted coarser, dose has dropped slightly, or the coffee is aging and extracting faster</li><li><strong>First check:</strong> is the extraction time still in range (25-32 seconds)? If time is correct but yield is high, the dose may have dropped.</li><li><strong>Adjust:</strong> grind slightly finer to increase resistance and bring yield back down, or check your dose is consistent</li></ul>A scale catches these drifts before your palate does — weigh every shot." },
+  { cat: "Cafe Maths", q: "How do you calculate cost per cup, and why should a barista understand it?", a: "<strong>Formula: (Bag cost divided by grams in bag) multiplied by grams per drink = coffee cost per cup</strong><ul><li>Example: 12 pound bag, 250g = 4.8p per gram. At 18g per shot = <strong>86p of coffee per double espresso</strong></li><li>Add milk, cup, lid, labour, rent, equipment — the real cost per cup becomes clear</li></ul>Why it matters:<ul><li>Waste (purging, spilled milk, remade drinks) has a real quantifiable cost</li><li>Consistency is financial — every gram over-dosed across hundreds of drinks adds up</li><li>Helps you explain to customers why specialty coffee is priced the way it is</li></ul>" },
+  { cat: "Cafe Maths", q: "What is the standard brew ratio for filter/pour-over vs espresso, and why are they so different?", a: "<ul><li><strong>Filter / pour-over: 1:15 to 1:17</strong> — e.g. 15g coffee to 225-255g water</li><li><strong>Espresso: 1:2 to 1:2.5</strong> — e.g. 18g coffee to 36-45g water</li></ul>Espresso uses roughly 7-8x more coffee per gram of water. High pressure and short time compensate — extraction is fast and concentrated. Filter uses much more water and relies on gravity over a longer time. This is why espresso is served in 30ml and filter in 200ml+." },
+
+  // LATTE ART
+  { cat: "Latte Art", q: "What are the 3 foundational latte art patterns, in order of difficulty?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Heart</strong> — the starting point. One pour, one push-through. Teaches jug positioning and flow control.</li><li><strong>Tulip</strong> — multiple pours stacked in sequence, each pushing the previous one forward. Teaches rhythm and clean stops.</li><li><strong>Rosetta</strong> — a leaf pattern made by wiggling the jug side to side while moving backward, then drawing through. Requires confident milk texture and steady practiced hands.</li></ol>Master the heart first. If you cannot pour a clean heart, the others will not work." },
+  { cat: "Latte Art", q: "What milk texture is needed for latte art, and what goes wrong if it is off?", a: "You need true <strong>microfoam</strong> — silky, glossy, pourable, with no visible bubbles.<ul><li><strong>Too stiff / bubbly</strong> — foam sits as a dry layer on top. It will not flow. Pattern blobs and breaks apart.</li><li><strong>Too thin (not enough air)</strong> — milk is too liquid. It sinks straight through the crema. No contrast, no visible pattern.</li><li><strong>Correct</strong> — milk and foam move as one unit. Glossy and pourable. When you swirl the jug it looks like wet paint.</li></ul>Milk texture is the foundation. Without it, pouring technique cannot save you." },
+  { cat: "Latte Art", q: "Walk through the steps of pouring a heart.", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Pour high</strong> (about 10cm above the cup) to sink milk below the crema — fill to roughly halfway</li><li><strong>Lower the jug</strong> close to the surface — foam now floats rather than sinks</li><li><strong>Hold steady in the centre</strong> — let a white circle form on top of the crema</li><li><strong>Once big enough</strong>, lift slightly and pull through the centre of the white circle toward the near edge of the cup</li><li>The pull-through splits the circle into a <strong>heart shape</strong></li></ol>Common mistakes: not lowering the jug far enough, pulling through before a white circle has formed, or rushing the finish." },
+  { cat: "Latte Art", q: "What is a tulip and how does it differ in technique from a heart?", a: "A <strong>tulip</strong> is poured in separate layers — each pour pushes the previous one forward.<ol style='list-style:decimal;padding-left:1.2rem'><li>Pour high to fill to about 40% of the cup</li><li>Lower jug, pour a small white circle — then stop</li><li>Pour a second circle slightly behind the first — it pushes the first one forward</li><li>Repeat for a third layer, then pull through to the edge to finish</li></ol>Unlike a heart (one continuous pour), a tulip is <strong>stop-start</strong>. The key is consistent pour size and clean stops between layers. Inconsistent stopping makes layers merge into a blob." },
+  { cat: "Latte Art", q: "Why does crema matter for latte art, and what does poor crema do to your pattern?", a: "<strong>Crema acts as the canvas</strong> — the white milk foam floats on top of it to create visible contrast.<ul><li><strong>Thin or no crema</strong> — nothing for foam to float on. Milk sinks in, no pattern forms.</li><li><strong>Old crema</strong> (shot sat too long) — crema breaks down and becomes bitter. Milk does not sit cleanly on it.</li><li><strong>Good crema</strong> — thick, even, reddish-brown. Provides surface tension so foam floats.</li></ul>Another reason to pour milk immediately after pulling the shot — crema degrades within 20-30 seconds and your latte art goes with it." },
+  { cat: "Latte Art", q: "What cup size and shape is best for learning latte art, and why?", a: "<ul><li><strong>Best size: 180-220ml (6-8oz)</strong> — large enough to give room to work, small enough that the pattern is proportional and visible</li><li><strong>Best shape: wide, round, with a slight taper</strong> — a wide opening gives space to pour. Tall narrow cups are very hard for beginners.</li><li><strong>Avoid:</strong> very large cups (pattern gets lost), thick-rimmed mugs, or cups that are awkward to tilt</li></ul>Tip: <strong>tilt the cup toward you as you pour</strong> — this shortens the distance milk travels and gives more control over where foam lands. Most baristas hold the cup at roughly 45 degrees until almost full." },
+
+  // HEALTH AND SAFETY
+  { cat: "Health and Safety", q: "What are the 14 major UK allergens? Which are most relevant in a cafe?", a: "The <strong>14 major allergens</strong> under UK law: celery, cereals containing gluten, crustaceans, eggs, fish, lupin, milk, molluscs, mustard, peanuts, sesame, soybeans, sulphur dioxide/sulphites, tree nuts.<br><br>Most relevant in a cafe:<ul><li><strong>Milk</strong> — in all dairy, hidden in many syrups and baked goods</li><li><strong>Tree nuts</strong> — in pastries, hazelnut syrups, almond milk</li><li><strong>Soya</strong> — in soy milk and many plant-based products</li><li><strong>Gluten/wheat</strong> — in most baked goods, some oat milks</li><li><strong>Sesame</strong> — in some pastries and breads</li></ul>When a customer declares an allergy, always check with your manager rather than guessing." },
+  { cat: "Health and Safety", q: "What is cross-contamination and how do you prevent it behind the bar?", a: "<strong>Cross-contamination</strong> = allergens transferring from one product to another, even in tiny amounts that can trigger a severe reaction.<ul><li><strong>Milk jugs</strong> — use dedicated jugs for dairy and each non-dairy alternative. Never rinse and reuse for a different milk.</li><li><strong>Steam wand</strong> — purge and wipe thoroughly between different milks</li><li><strong>Surfaces and cloths</strong> — milk and food residue transfer allergens. Use separate cloths for different areas.</li><li><strong>Nut allergy + almond milk</strong> — should not share equipment with other milks, even after washing</li></ul>For severe allergies, escalate to a manager. You must not guess." },
+  { cat: "Health and Safety", q: "What are the safe temperature rules for milk handling?", a: "<ul><li><strong>Storage: below 5 degrees C</strong> — bacteria multiply rapidly above this. Return milk to the fridge immediately after use.</li><li><strong>Steam to: 60-65 degrees C</strong> — above 70 degrees milk scalds, loses flavour, and poses a hygiene risk.</li><li><strong>Never re-steam milk</strong> — partially steamed milk that has cooled must be discarded. Re-steaming destroys proteins, flattens foam, and risks bacterial growth.</li><li><strong>Never leave milk jugs sitting out</strong> between uses</li></ul>Milk is classified as a high-risk food. These rules are food safety requirements, not just quality guidelines." },
+  { cat: "Health and Safety", q: "What is COSHH and how does it apply to cafe cleaning products?", a: "<strong>COSHH</strong> = Control of Substances Hazardous to Health. UK regulation requiring safe handling of hazardous substances.<br><br>In a cafe this covers: espresso machine cleaner (Cafiza), descaler, sanitiser, and bleach-based surface cleaners.<ul><li>Each product must have a <strong>COSHH data sheet</strong> on site explaining risks and safe handling</li><li>Wear gloves when back-flushing with chemical cleaner</li><li>Never mix chemicals</li><li>Rinse equipment thoroughly after using cleaners — taste-test rinse water if unsure</li><li>Store chemicals away from food and drinks</li></ul>Never pull a shot through a portafilter that has had cleaner in it without a full rinse cycle first." },
+  { cat: "Health and Safety", q: "A customer appears to be having an allergic reaction. What do you do?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Take it seriously immediately</strong> — do not wait to see if symptoms worsen</li><li><strong>Call your manager</strong> right away</li><li><strong>Call 999</strong> if the customer shows signs of anaphylaxis: swelling of throat or tongue, difficulty breathing, pale skin, or collapse</li><li><strong>If they have an EpiPen</strong>, encourage them to use it</li><li><strong>Stay with them</strong> until help arrives — do not leave them alone</li><li><strong>Document everything</strong> after — what they ordered, what ingredients were used, what happened</li></ol>You are not expected to be a medic. You are expected to act fast and get help." },
+  { cat: "Health and Safety", q: "What are the basic personal hygiene rules for working behind a cafe bar?", a: "<ul><li><strong>Wash hands</strong> — before starting, after handling cash, after touching your face or phone, after handling waste</li><li><strong>No rings, bracelets, or watches</strong> on hands or wrists — harbour bacteria and can fall into drinks</li><li><strong>Hair tied back</strong> if long</li><li><strong>Clean uniform or apron</strong> — changed regularly, not worn outside the cafe</li><li><strong>Do not work if vomiting or you have had diarrhoea in the last 48 hours</strong> — UK law requires you to report this to a manager and stand down</li><li><strong>Keep bar surfaces clean throughout the shift</strong> — not just at close</li></ul>" },
+  { cat: "Health and Safety", q: "What is the correct end-of-day cleaning procedure for an espresso machine?", a: "<ol style='list-style:decimal;padding-left:1.2rem'><li><strong>Back-flush with water</strong> — clear loose grounds from group heads</li><li><strong>Back-flush with espresso machine cleaner</strong> (e.g. Cafiza) — follow manufacturer dose, run several cycles</li><li><strong>Rinse thoroughly</strong> — run plain water back-flushes until no cleaner taste or smell remains</li><li><strong>Remove and soak portafilter baskets</strong> in cleaner solution, then rinse</li><li><strong>Purge and wipe steam wands</strong> — soak tips if milk has built up</li><li><strong>Wipe group head gaskets and shower screens</strong></li><li><strong>Empty and clean drip tray</strong></li><li><strong>Set machine to standby</strong> — not fully off. Repeated cold starts cause thermal stress and damage boilers over time.</li></ol>" },
+];
+
+const categories = ['All', ...new Set(allCards.map(c => c.cat))];
+let active = 'All';
+let filtered = [...allCards];
+let idx = 0;
+let isFlipped = false;
+
+function getFiltered() {
+  return active === 'All' ? allCards : allCards.filter(c => c.cat === active);
+}
+
+function renderCategories() {
+  const el = document.getElementById('categories');
+  el.innerHTML = categories.map(c =>
+    `<button class="cat-btn${c === active ? ' active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCategory(cat) {
+  active = cat;
+  filtered = getFiltered();
+  idx = 0;
+  isFlipped = false;
+  renderCategories();
+  renderCard();
+}
+
+function renderCard() {
+  const card = document.getElementById('card');
+  card.classList.remove('flipped');
+  isFlipped = false;
+
+  const c = filtered[idx];
+  document.getElementById('front-tag').textContent = c.cat;
+  document.getElementById('front-q').textContent = c.q;
+  document.getElementById('back-a').innerHTML = c.a;
+
+  document.getElementById('counter').textContent = `${idx + 1} / ${filtered.length}`;
+  document.getElementById('progress').style.width = `${((idx + 1) / filtered.length) * 100}%`;
+  document.getElementById('shuffle-label').textContent = idx === filtered.length - 1 ? '✓ End of deck' : '';
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  if (idx < filtered.length - 1) { idx++; renderCard(); }
+}
+
+function prevCard() {
+  if (idx > 0) { idx--; renderCard(); }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+});
+
+renderCategories();
+renderCard();
+</script>
+</body>
+</html>
